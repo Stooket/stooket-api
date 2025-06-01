@@ -16,7 +16,7 @@ export class UsersService {
 
   async create(createUserDto: CreateUserDto) {
     const { password } = createUserDto
-    const hashedPassword = await bcrypt.hash(password, 10)
+    const hashedPassword = password ? await bcrypt.hash(password!, 10) : null
     const existingUsername = await this.findOneByUsername(createUserDto.username)
     const existingEmail = await this.findOneByEmail(createUserDto.email)
 
@@ -52,6 +52,7 @@ export class UsersService {
     const users = await this.db.query.users.findMany({
       limit: paginationDto.limit ?? DEFAULT_PAGE_SIZE,
       offset: (paginationDto.offset ?? 1 - 1) * paginationDto.limit,
+      with: { profile: true },
     })
     return users
   }
@@ -112,9 +113,9 @@ export class UsersService {
     const user = await this.db.query.users.findFirst({
       where: eq(schema.users.id, id),
     })
-    const isMatchedPassword = await bcrypt.compare(existing_password!, user?.password!)
+    const isPasswordMatch = await bcrypt.compare(existing_password!, user?.password!)
 
-    if (!isMatchedPassword) {
+    if (!isPasswordMatch) {
       throw new HttpException('Incorrect existing password.', HttpStatus.BAD_REQUEST)
     }
 
