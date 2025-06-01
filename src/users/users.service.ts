@@ -90,6 +90,7 @@ export class UsersService {
         phone_number: updateUserDto.phone_number,
         is_student: updateUserDto.is_student,
         institute_id: updateUserDto.institute_id,
+        updated_at: new Date(),
       })
       .where(eq(schema.profiles.user_id, id))
       .returning()
@@ -136,11 +137,13 @@ export class UsersService {
       .update(schema.users)
       .set({
         password: newHashedPassword,
+        updated_at: new Date(),
       })
       .where(eq(schema.users.id, id))
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} user`
+  async remove(id: string) {
+    const deleteUser = await this.db.delete(schema.users).where(eq(schema.users.id, id)).returning()
+    return deleteUser[0]
   }
 }
