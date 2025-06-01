@@ -82,8 +82,28 @@ export class UsersService {
     return user
   }
 
-  update(id: number, updateUserDto: UpdateUserDto) {
-    return `This action updates a #${id} user`
+  async update(id: string, updateUserDto: UpdateUserDto) {
+    const updateProfile = await this.db
+      .update(schema.profiles)
+      .set({
+        name: updateUserDto.name,
+        phone_number: updateUserDto.phone_number,
+        is_student: updateUserDto.is_student,
+        institute_id: updateUserDto.institute_id,
+      })
+      .where(eq(schema.profiles.user_id, id))
+      .returning()
+
+    // const updateUser = await this.db
+    //   .update(schema.users)
+    //   .set({
+    //     email: updateUserDto.email,
+    //     username: updateUserDto.username,
+    //   })
+    //   .where(eq(schema.users.id, id))
+    //   .returning()
+
+    return updateProfile[0]
   }
 
   async resetPassword(id: string, resetPasswordDto: ResetPasswordDto) {

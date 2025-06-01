@@ -1,8 +1,18 @@
 import { PartialType } from '@nestjs/mapped-types'
 import { CreateUserDto } from './create-user.dto'
-import { IsBoolean, IsOptional, IsString, IsUrl } from 'class-validator'
+import { IsBoolean, IsEmail, IsNumber, IsOptional, IsString, IsUrl } from 'class-validator'
 
 export class UpdateUserDto extends PartialType(CreateUserDto) {
+  @IsString()
+  @IsEmail()
+  @IsOptional()
+  email?: string
+
+  @IsString()
+  @IsEmail()
+  @IsOptional()
+  username?: string
+
   @IsString()
   @IsOptional()
   name?: string
@@ -18,9 +28,9 @@ export class UpdateUserDto extends PartialType(CreateUserDto) {
 
   @IsBoolean()
   @IsOptional()
-  is_student?: string
+  is_student?: boolean
 
-  @IsBoolean()
+  @IsNumber()
   @IsOptional()
-  institute_id?: string
+  institute_id?: number
 }
