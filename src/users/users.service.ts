@@ -1,26 +1,126 @@
-import { Injectable } from '@nestjs/common';
-import { CreateUserDto } from './dto/create-user.dto';
-import { UpdateUserDto } from './dto/update-user.dto';
+import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
+import { CreateUserDto } from './dto/create-user.dto'
+import { UpdateUserDto } from './dto/update-user.dto'
+import { DrizzleAsyncProvider } from 'src/drizzle/drizzle.provider'
+import { NodePgDatabase } from 'drizzle-orm/node-postgres'
+import * as schema from 'src/drizzle/schema'
+import * as bcrypt from 'bcrypt'
+import { eq } from 'drizzle-orm'
+import { PaginationDto } from './dto/pagination.dto'
+import { DEFAULT_PAGE_SIZE } from 'src/utils/constant'
+import { ResetPasswordDto } from './dto/reset-password.dto'
 
 @Injectable()
 export class UsersService {
-  create(createUserDto: CreateUserDto) {
-    return 'This action adds a new user';
+  constructor(@Inject(DrizzleAsyncProvider) private db: NodePgDatabase<typeof schema>) {}
+
+  async create(createUserDto: CreateUserDto) {
+    const { password } = createUserDto
+    const hashedPassword = await bcrypt.hash(password, 10)
+    const existingUsername = await this.findOneByUsername(createUserDto.username)
+    const existingEmail = await this.findOneByEmail(createUserDto.email)
+
+    if (existingUsername) {
+      throw new HttpException(`Username is already exists`, HttpStatus.CONFLICT)
+    } else if (existingEmail) {
+      throw new HttpException(`Email is already exists`, HttpStatus.CONFLICT)
+    }
+    const user = await this.db
+      .insert(schema.users)
+      .values({
+        ...createUserDto,
+        password: hashedPassword,
+      })
+      .returning({
+        id: schema.users.id,
+        username: schema.users.username,
+        email: schema.users.email,
+      })
+
+    const profile = await this.db
+      .insert(schema.profiles)
+      .values({
+        institute_id: 1,
+        user_id: user[0].id,
+      })
+      .returning()
+
+    return { ...user[0], profile: profile[0] }
   }
 
-  findAll() {
-    return `This action returns all users`;
+  async findAll(paginationDto: PaginationDto) {
+    const users = await this.db.query.users.findMany({
+      limit: paginationDto.limit ?? DEFAULT_PAGE_SIZE,
+      offset: (paginationDto.offset ?? 1 - 1) * paginationDto.limit,
+    })
+    return users
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} user`;
+  async findOne(id: string) {
+    const user = await this.db.query.users.findFirst({
+      where: eq(schema.users.id, id),
+      with: { profile: true },
+    })
+    return user
+  }
+
+  async findOneByUsername(username: string) {
+    const user = await this.db.query.users.findFirst({
+      columns: {
+        password: false,
+      },
+      where: eq(schema.users.username, username),
+      with: { profile: true },
+    })
+    return user
+  }
+
+  async findOneByEmail(email: string) {
+    const user = await this.db.query.users.findFirst({
+      where: eq(schema.users.email, email),
+    })
+    return user
   }
 
   update(id: number, updateUserDto: UpdateUserDto) {
-    return `This action updates a #${id} user`;
+    return `This action updates a #${id} user`
+  }
+
+  async resetPassword(id: string, resetPasswordDto: ResetPasswordDto) {
+    const { new_password, new_password_confirmation, existing_password } = resetPasswordDto
+    const user = await this.db.query.users.findFirst({
+      where: eq(schema.users.id, id),
+    })
+    const isMatchedPassword = await bcrypt.compare(existing_password!, user?.password!)
+
+    if (!isMatchedPassword) {
+      throw new HttpException('Incorrect existing password.', HttpStatus.BAD_REQUEST)
+    }
+
+    if (existing_password == new_password) {
+      throw new HttpException(
+        'You have already used this password. Please try a new one.',
+        HttpStatus.BAD_REQUEST,
+      )
+    }
+
+    if (new_password != new_password_confirmation) {
+      throw new HttpException(
+        'New password and new password confirmation must be the same.',
+        HttpStatus.BAD_REQUEST,
+      )
+    }
+
+    const newHashedPassword = await bcrypt.hash(new_password, 10)
+    return await this.db
+      .update(schema.users)
+      .set({
+        password: newHashedPassword,
+      })
+      .where(eq(schema.users.id, id))
   }
 
   remove(id: number) {
-    return `This action removes a #${id} user`;
+    return `This action removes a #${id} user`
   }
 }
