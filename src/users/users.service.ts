@@ -143,6 +143,15 @@ export class UsersService {
       .where(eq(schema.users.id, id))
   }
 
+  async updateRefreshToken(id: string, hashedRefreshToken) {
+    return await this.db
+      .update(schema.users)
+      .set({
+        refresh_token: hashedRefreshToken,
+      })
+      .where(eq(schema.users.id, id))
+  }
+
   async remove(id: string) {
     const deleteUser = await this.db.delete(schema.users).where(eq(schema.users.id, id)).returning()
     return deleteUser[0]

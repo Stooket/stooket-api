@@ -5,12 +5,15 @@ import {
   HttpStatus,
   Inject,
   Post,
+  Req,
   Request,
   UseGuards,
 } from '@nestjs/common'
 import { AuthService } from './auth.service'
 import { CreateUserDto } from 'src/users/dto/create-user.dto'
 import { LocalAuthGuard } from './guards/local-auth/local-auth.guard'
+import { RefreshJwtAuthGuard } from './guards/refresh-jwt-auth/refresh-jwt-auth.guard'
+import { JwtAuthGuard } from './guards/jwt-auth/jwt-auth.guard'
 
 @Controller('auth')
 export class AuthController {
@@ -20,13 +23,26 @@ export class AuthController {
   @UseGuards(LocalAuthGuard)
   @Post('login')
   async login(@Request() req) {
-    const token = this.authService.login(req.user.id)
+    const token = await this.authService.login(req.user.id)
     return { id: req.user.id, token }
+  }
+
+  @UseGuards(RefreshJwtAuthGuard)
+  @Post('refresh')
+  refreshToken(@Req() req) {
+    return this.authService.refreshToken(req.user.id)
   }
 
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
   create(@Body() createUserDto: CreateUserDto) {
     return this.authService.register(createUserDto)
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  @Post('logout')
+  logout(@Req() req) {
+    return this.authService.logout(req.user.id)
   }
 }

@@ -12,6 +12,7 @@ import {
   json,
   uuid,
   primaryKey,
+  date,
 } from 'drizzle-orm/pg-core'
 
 export const users = pgTable('users', {
@@ -19,6 +20,7 @@ export const users = pgTable('users', {
   username: varchar({ length: 255 }).unique(),
   email: varchar({ length: 255 }).unique(),
   password: varchar({ length: 255 }),
+  refresh_token: varchar(),
   created_at: timestamp({ mode: 'date', withTimezone: true }).defaultNow(),
   updated_at: timestamp({ mode: 'date', withTimezone: true }).defaultNow(),
 })

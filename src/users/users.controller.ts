@@ -29,6 +29,7 @@ export class UsersController {
     return this.usersService.create(createUserDto)
   }
 
+  @UseGuards(JwtAuthGuard)
   @Get()
   findAll(@Query() paginationDto: PaginationDto) {
     return this.usersService.findAll(paginationDto)
