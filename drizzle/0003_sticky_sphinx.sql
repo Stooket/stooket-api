@@ -1,0 +1,1 @@
+ALTER TABLE "profiles" ALTER COLUMN "image" SET DEFAULT '/profile.jpg';

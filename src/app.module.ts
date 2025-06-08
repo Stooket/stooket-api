@@ -4,9 +4,10 @@ import { AppService } from './app.service';
 import { UsersModule } from './users/users.module';
 import { DrizzleModule } from './drizzle/drizzle.module';
 import { AuthModule } from './auth/auth.module';
+import { ProductsModule } from './products/products.module';
 
 @Module({
-  imports: [UsersModule, DrizzleModule, AuthModule],
+  imports: [UsersModule, DrizzleModule, AuthModule, ProductsModule],
   controllers: [AppController],
   providers: [AppService],
 })

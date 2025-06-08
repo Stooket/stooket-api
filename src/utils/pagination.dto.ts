@@ -12,5 +12,5 @@ export class PaginationDto {
   @IsNumber()
   @IsPositive()
   @IsOptional()
-  offset: number
+  page: number
 }

@@ -15,6 +15,27 @@
       "when": 1748837471915,
       "tag": "0001_strange_piledriver",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1749224356401,
+      "tag": "0002_eager_masque",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1749319523065,
+      "tag": "0003_sticky_sphinx",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1749383539513,
+      "tag": "0004_far_sunfire",
+      "breakpoints": true
     }
   ]
 }

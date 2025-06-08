@@ -23,19 +23,19 @@ export class AuthService {
     const isPasswordMatch = await bcrypt.compare(password, user.password!)
     if (!isPasswordMatch) throw new UnauthorizedException('Invalid credentials.')
 
-    return { id: user.id }
+    return { id: user.id, email: user.email }
   }
 
   async login(id: string) {
     const payload: AuthJwtPayload = { sub: id }
-    const token = this.jwtService.sign(payload)
+    const accessToken = this.jwtService.sign(payload)
     const refreshToken = this.jwtService.sign(payload, this.refreshTokenConfig)
     const hashedRefreshToken = await argon2.hash(refreshToken)
 
     await this.usersService.updateRefreshToken(id, hashedRefreshToken)
     return {
       id,
-      token,
+      accessToken,
       refreshToken,
     }
   }

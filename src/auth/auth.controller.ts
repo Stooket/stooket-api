@@ -23,8 +23,13 @@ export class AuthController {
   @UseGuards(LocalAuthGuard)
   @Post('login')
   async login(@Request() req) {
-    const token = await this.authService.login(req.user.id)
-    return { id: req.user.id, token }
+    const tokens = await this.authService.login(req.user.id)
+    return {
+      id: req.user.id,
+      email: req.user.email,
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+    }
   }
 
   @UseGuards(RefreshJwtAuthGuard)

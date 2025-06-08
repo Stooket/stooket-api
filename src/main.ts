@@ -7,6 +7,11 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule)
   // app.setGlobalPrefix('api')
   app.useGlobalPipes(new ValidationPipe({ transform: true }))
+  app.enableCors({
+    origin: 'http://localhost:3001',
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+    credentials: true,
+  })
 
   const config = new DocumentBuilder()
     .setTitle('Stooket API')

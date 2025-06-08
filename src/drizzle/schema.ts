@@ -31,7 +31,7 @@ export const profiles = pgTable('profiles', {
     .references(() => users.id, { onDelete: 'cascade' })
     .primaryKey(),
   name: varchar({ length: 255 }),
-  image: varchar({ length: 255 }),
+  image: varchar({ length: 255 }).default('/profile.jpg'),
   phone_number: varchar({ length: 20 }),
   is_student: boolean().default(false),
   institute_id: integer()
@@ -60,7 +60,7 @@ export const products = pgTable('products', {
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
   created_at: timestamp({ mode: 'date', withTimezone: true }).defaultNow(),
-  update_at: timestamp({ mode: 'date', withTimezone: true }).defaultNow(),
+  updated_at: timestamp({ mode: 'date', withTimezone: true }).defaultNow(),
 })
 
 export const productImages = pgTable(
@@ -72,7 +72,7 @@ export const productImages = pgTable(
       .notNull()
       .references(() => products.id, { onDelete: 'cascade' }),
     created_at: timestamp({ mode: 'date', withTimezone: true }).defaultNow(),
-    update_at: timestamp({ mode: 'date', withTimezone: true }).defaultNow(),
+    updated_at: timestamp({ mode: 'date', withTimezone: true }).defaultNow(),
   },
   (productImage) => [
     primaryKey({
@@ -90,15 +90,15 @@ export const orderStatusEnum = pgEnum('orderStatus', [
 ])
 export const orders = pgTable('orders', {
   id: uuid().primaryKey().defaultRandom(),
-  seller: varchar({ length: 255 })
+  seller: uuid()
     .notNull()
-    .references(() => users.username, {
+    .references(() => users.id, {
       onDelete: 'cascade',
       onUpdate: 'cascade',
     }),
-  buyer: varchar({ length: 255 })
+  buyer: uuid()
     .notNull()
-    .references(() => users.username, {
+    .references(() => users.id, {
       onDelete: 'cascade',
       onUpdate: 'cascade',
     }),
@@ -138,6 +138,13 @@ export const productsRelations = relations(products, ({ one, many }) => ({
     references: [users.id],
   }),
   images: many(productImages),
+}))
+
+export const productImagesRelations = relations(productImages, ({ one }) => ({
+  product: one(products, {
+    fields: [productImages.product_id],
+    references: [products.id],
+  }),
 }))
 
 export const ordersRelations = relations(orders, ({ one }) => ({

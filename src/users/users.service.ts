@@ -6,9 +6,9 @@ import { NodePgDatabase } from 'drizzle-orm/node-postgres'
 import * as schema from 'src/drizzle/schema'
 import * as bcrypt from 'bcrypt'
 import { eq } from 'drizzle-orm'
-import { PaginationDto } from './dto/pagination.dto'
 import { DEFAULT_PAGE_SIZE } from 'src/utils/constant'
 import { ResetPasswordDto } from './dto/reset-password.dto'
+import { PaginationDto } from 'src/utils/pagination.dto'
 
 @Injectable()
 export class UsersService {
@@ -49,9 +49,10 @@ export class UsersService {
   }
 
   async findAll(paginationDto: PaginationDto) {
+    const paginationLimit = paginationDto.limit ?? DEFAULT_PAGE_SIZE
     const users = await this.db.query.users.findMany({
-      limit: paginationDto.limit ?? DEFAULT_PAGE_SIZE,
-      offset: (paginationDto.offset ?? 1 - 1) * paginationDto.limit,
+      limit: paginationLimit,
+      offset: ((paginationDto.page ?? 1) - 1) * paginationLimit,
       with: { profile: true },
     })
     return users
@@ -59,6 +60,7 @@ export class UsersService {
 
   async findOne(id: string) {
     const user = await this.db.query.users.findFirst({
+      columns: { password: false },
       where: eq(schema.users.id, id),
       with: { profile: true },
     })
