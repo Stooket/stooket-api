@@ -1,0 +1,1 @@
+ALTER TABLE "profiles" ALTER COLUMN "institute_id" DROP NOT NULL;

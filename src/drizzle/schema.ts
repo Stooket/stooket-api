@@ -34,9 +34,7 @@ export const profiles = pgTable('profiles', {
   image: varchar({ length: 255 }).default('/profile.jpg'),
   phone_number: varchar({ length: 20 }),
   is_student: boolean().default(false),
-  institute_id: integer()
-    .notNull()
-    .references(() => institutes.id, { onDelete: 'cascade' }),
+  institute_id: integer().references(() => institutes.id, { onDelete: 'cascade' }),
   created_at: timestamp({ mode: 'date', withTimezone: true }).defaultNow(),
   updated_at: timestamp({ mode: 'date', withTimezone: true }).defaultNow(),
 })
