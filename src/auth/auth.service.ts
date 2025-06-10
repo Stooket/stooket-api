@@ -1,4 +1,4 @@
-import { Inject, Injectable, UnauthorizedException } from '@nestjs/common'
+import { Inject, Injectable, UnauthorizedException, BadRequestException } from '@nestjs/common'
 import { CreateUserDto } from 'src/users/dto/create-user.dto'
 import { UsersService } from 'src/users/users.service'
 import * as bcrypt from 'bcrypt'
@@ -10,12 +10,20 @@ import { ConfigType } from '@nestjs/config'
 
 @Injectable()
 export class AuthService {
+  private readonly UUID_REGEX =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
   constructor(
     private usersService: UsersService,
     private jwtService: JwtService,
     @Inject(refreshJwtConfig.KEY) private refreshTokenConfig: ConfigType<typeof refreshJwtConfig>,
   ) {}
-  async validateUser(email: string, password: string) {
+
+  private validateUUID(id: string): boolean {
+    return this.UUID_REGEX.test(id)
+  }
+
+  async validateLocalUser(email: string, password: string) {
     const user = await this.usersService.findOneByEmail(email)
 
     if (!user) throw new UnauthorizedException('User not found.')
@@ -26,30 +34,49 @@ export class AuthService {
     return { id: user.id, email: user.email }
   }
 
-  async login(id: string) {
-    const payload: AuthJwtPayload = { sub: id }
-    const accessToken = this.jwtService.sign(payload)
-    const refreshToken = this.jwtService.sign(payload, this.refreshTokenConfig)
+  async login(userId: string) {
+    const { accessToken, refreshToken } = await this.generateToken(userId)
     const hashedRefreshToken = await argon2.hash(refreshToken)
 
-    await this.usersService.updateRefreshToken(id, hashedRefreshToken)
+    await this.usersService.updateRefreshToken(userId, hashedRefreshToken)
     return {
-      id,
+      userId,
       accessToken,
       refreshToken,
     }
   }
 
-  async refreshToken(id: string) {
-    const payload: AuthJwtPayload = { sub: id }
-    const token = this.jwtService.sign(payload)
-    const refreshToken = this.jwtService.sign(payload, this.refreshTokenConfig)
+  async generateToken(userId: string) {
+    const payload: AuthJwtPayload = { sub: userId }
+    const [accessToken, refreshToken] = await Promise.all([
+      this.jwtService.signAsync(payload),
+      this.jwtService.signAsync(payload, this.refreshTokenConfig),
+    ])
+
+    return {
+      accessToken,
+      refreshToken,
+    }
+  }
+
+  async validateJwtUser(userId: string) {
+    if (!userId || !this.validateUUID(userId)) {
+      throw new BadRequestException('Invalid user ID format')
+    }
+    const user = await this.usersService.findOne(userId)
+    if (!user) throw new UnauthorizedException('User not found!')
+    const currentUser = { id: user.id }
+    return currentUser
+  }
+
+  async refreshToken(userId: string) {
+    const { accessToken, refreshToken } = await this.generateToken(userId)
     const hashedRefreshToken = argon2.hash(refreshToken)
 
-    await this.usersService.updateRefreshToken(id, hashedRefreshToken)
+    await this.usersService.updateRefreshToken(userId, hashedRefreshToken)
     return {
-      id,
-      token,
+      id: userId,
+      accessToken,
       refreshToken,
     }
   }

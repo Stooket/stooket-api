@@ -9,10 +9,18 @@ import { eq } from 'drizzle-orm'
 import { DEFAULT_PAGE_SIZE } from 'src/utils/constant'
 import { ResetPasswordDto } from './dto/reset-password.dto'
 import { PaginationDto } from 'src/utils/pagination.dto'
+import { CreateProfileDto } from './dto/create-profile.dto'
 
 @Injectable()
 export class UsersService {
+  private readonly UUID_REGEX =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
   constructor(@Inject(DrizzleAsyncProvider) private db: NodePgDatabase<typeof schema>) {}
+
+  private validateUUID(id: string): boolean {
+    return this.UUID_REGEX.test(id)
+  }
 
   async create(createUserDto: CreateUserDto) {
     const { password } = createUserDto
@@ -20,11 +28,13 @@ export class UsersService {
     const existingUsername = await this.findOneByUsername(createUserDto.username)
     const existingEmail = await this.findOneByEmail(createUserDto.email)
 
+    //check username and password availabality
     if (existingUsername) {
       throw new HttpException(`Username is already exists`, HttpStatus.CONFLICT)
     } else if (existingEmail) {
       throw new HttpException(`Email is already exists`, HttpStatus.CONFLICT)
     }
+
     const user = await this.db
       .insert(schema.users)
       .values({
@@ -37,15 +47,23 @@ export class UsersService {
         email: schema.users.email,
       })
 
+    const profile = await this.createProfile({ user_id: user[0].id })
+
+    console.log(profile)
+
+    return { ...user[0], ...profile }
+  }
+
+  async createProfile(createProfileDto: CreateProfileDto) {
     const profile = await this.db
       .insert(schema.profiles)
       .values({
-        institute_id: 1,
-        user_id: user[0].id,
+        institute_id: createProfileDto.institute_id,
+        user_id: createProfileDto.user_id,
       })
       .returning()
 
-    return { ...user[0], profile: profile[0] }
+    return { profile: profile[0] }
   }
 
   async findAll(paginationDto: PaginationDto) {
@@ -59,6 +77,9 @@ export class UsersService {
   }
 
   async findOne(id: string) {
+    if (!id || typeof id !== 'string' || !this.validateUUID(id)) {
+      throw new HttpException('Invalid user ID format', HttpStatus.BAD_REQUEST)
+    }
     const user = await this.db.query.users.findFirst({
       columns: { password: false },
       where: eq(schema.users.id, id),

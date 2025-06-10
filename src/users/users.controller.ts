@@ -25,7 +25,6 @@ export class UsersController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @UseGuards(JwtAuthGuard)
   create(@Body() createUserDto: CreateUserDto) {
     return this.usersService.create(createUserDto)
   }
@@ -36,12 +35,15 @@ export class UsersController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    const user = this.usersService.findOne(id)
+  async findOne(@Param('id') id: string) {
+    if (!id) {
+      throw new HttpException('User ID is required', HttpStatus.BAD_REQUEST)
+    }
+    const user = await this.usersService.findOne(id)
     if (!user) {
       throw new HttpException('User not found', HttpStatus.NOT_FOUND)
     }
-    return this.usersService.findOne(id)
+    return user
   }
 
   @Patch(':id')
