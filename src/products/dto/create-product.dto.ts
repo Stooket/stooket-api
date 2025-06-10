@@ -1,4 +1,4 @@
-import { IsEnum, IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString } from 'class-validator'
+import { IsEnum, IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, Min } from 'class-validator'
 
 export class CreateProductDto {
   @IsString()
@@ -14,7 +14,7 @@ export class CreateProductDto {
   description?: string
 
   @IsNumber()
-  @IsPositive()
+  @Min(0) 
   price: number
 
   @IsString()
