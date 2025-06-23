@@ -14,6 +14,7 @@ import { CreateUserDto } from 'src/users/dto/create-user.dto'
 import { LocalAuthGuard } from './guards/local-auth/local-auth.guard'
 import { RefreshJwtAuthGuard } from './guards/refresh-jwt-auth/refresh-jwt-auth.guard'
 import { JwtAuthGuard } from './guards/jwt-auth/jwt-auth.guard'
+import { RegisterDto } from './dto/register.dto'
 
 @Controller('auth')
 export class AuthController {
@@ -40,7 +41,7 @@ export class AuthController {
 
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
-  create(@Body() createUserDto: CreateUserDto) {
+  create(@Body() createUserDto: RegisterDto) {
     return this.authService.register(createUserDto)
   }
 

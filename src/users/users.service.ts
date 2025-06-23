@@ -10,6 +10,7 @@ import { DEFAULT_PAGE_SIZE } from 'src/utils/constant'
 import { ResetPasswordDto } from './dto/reset-password.dto'
 import { PaginationDto } from 'src/utils/pagination.dto'
 import { CreateProfileDto } from './dto/create-profile.dto'
+import slugify from 'slugify'
 
 @Injectable()
 export class UsersService {
@@ -25,13 +26,15 @@ export class UsersService {
   async create(createUserDto: CreateUserDto) {
     const { password } = createUserDto
     const hashedPassword = password ? await bcrypt.hash(password!, 10) : null
-    const existingUsername = await this.findOneByUsername(createUserDto.username)
+    // const existingUsername = await this.findOneByUsername(createUserDto.username)
     const existingEmail = await this.findOneByEmail(createUserDto.email)
+    const username = await this.generateUniqueUsername(createUserDto.name.split(' ')[0])
 
     //check username and password availabality
-    if (existingUsername) {
-      throw new HttpException(`Username is already exists`, HttpStatus.CONFLICT)
-    } else if (existingEmail) {
+    // if (existingUsername) {
+    //   throw new HttpException(`Username is already exists`, HttpStatus.CONFLICT)
+    // }
+    if (existingEmail) {
       throw new HttpException(`Email is already exists`, HttpStatus.CONFLICT)
     }
 
@@ -39,6 +42,7 @@ export class UsersService {
       .insert(schema.users)
       .values({
         ...createUserDto,
+        username,
         password: hashedPassword,
       })
       .returning({
@@ -47,10 +51,7 @@ export class UsersService {
         email: schema.users.email,
       })
 
-    const profile = await this.createProfile({ user_id: user[0].id })
-
-    console.log(profile)
-
+    const profile = await this.createProfile({ name: createUserDto.name, user_id: user[0].id })
     return { ...user[0], ...profile }
   }
 
@@ -58,6 +59,7 @@ export class UsersService {
     const profile = await this.db
       .insert(schema.profiles)
       .values({
+        ...createProfileDto,
         institute_id: createProfileDto.institute_id,
         user_id: createProfileDto.user_id,
       })
@@ -178,5 +180,22 @@ export class UsersService {
   async remove(id: string) {
     const deleteUser = await this.db.delete(schema.users).where(eq(schema.users.id, id)).returning()
     return deleteUser[0]
+  }
+
+  async generateUniqueUsername(name: string): Promise<string> {
+    let baseUsername = slugify(name, { lower: true })
+    let username = baseUsername
+    let suffix = 1
+
+    while (true) {
+      const existing = await this.findOneByUsername(username)
+
+      if (!existing) break
+
+      username = `${baseUsername}${suffix}`
+      suffix++
+    }
+
+    return username
   }
 }

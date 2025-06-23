@@ -7,6 +7,7 @@ import { JwtService } from '@nestjs/jwt'
 import { AuthJwtPayload } from './types/auth-jwtPayload'
 import refreshJwtConfig from './configs/refresh-jwt.config'
 import { ConfigType } from '@nestjs/config'
+import { RegisterDto } from './dto/register.dto'
 
 @Injectable()
 export class AuthService {
@@ -91,7 +92,7 @@ export class AuthService {
     return { id: userId }
   }
 
-  async register(createUserDto: CreateUserDto) {
+  async register(createUserDto: RegisterDto) {
     const user = await this.usersService.create(createUserDto)
 
     return user
