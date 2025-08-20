@@ -46,6 +46,18 @@ export class UsersController {
     return user
   }
 
+  @Get('username/:username')
+  async findOneByUsername(@Param('username') username: string) {
+    if (!username) {
+      throw new HttpException('User ID is required', HttpStatus.BAD_REQUEST)
+    }
+    const user = await this.usersService.findOneByUsername(username)
+    if (!user) {
+      throw new HttpException('User not found', HttpStatus.NOT_FOUND)
+    }
+    return user
+  }
+
   @Patch(':id')
   @UseGuards(JwtAuthGuard)
   update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {

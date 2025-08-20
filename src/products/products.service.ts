@@ -42,6 +42,13 @@ export class ProductsService {
         images: true,
         user: {
           columns: { password: false, refresh_token: false },
+          with: {
+            profile: {
+              with: {
+                institute: true,
+              },
+            },
+          },
         },
       },
     })

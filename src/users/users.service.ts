@@ -85,7 +85,13 @@ export class UsersService {
     const user = await this.db.query.users.findFirst({
       columns: { password: false },
       where: eq(schema.users.id, id),
-      with: { profile: true },
+      with: {
+        profile: {
+          with: {
+            institute: true,
+          },
+        },
+      },
     })
     return user
   }
@@ -96,7 +102,13 @@ export class UsersService {
         password: false,
       },
       where: eq(schema.users.username, username),
-      with: { profile: true },
+      with: {
+        profile: {
+          with: {
+            institute: true,
+          },
+        },
+      },
     })
     return user
   }

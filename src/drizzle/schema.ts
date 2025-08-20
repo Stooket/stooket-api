@@ -75,7 +75,7 @@ export const productImages = pgTable(
   (productImage) => [
     primaryKey({
       name: 'id',
-      columns: [productImage.url, productImage.product_id],
+      columns: [productImage.url, productImage.product_id, productImage.caption],
     }),
   ],
 )
@@ -123,6 +123,10 @@ export const profilesRelations = relations(profiles, ({ one }) => ({
     fields: [profiles.user_id],
     references: [users.id],
   }),
+  institute: one(institutes, {
+    fields: [profiles.institute_id],
+    references: [institutes.id],
+  }),
 }))
 
 export const usersRelations = relations(users, ({ one, many }) => ({
@@ -158,4 +162,8 @@ export const ordersRelations = relations(orders, ({ one }) => ({
     fields: [orders.product_id],
     references: [products.id],
   }),
+}))
+
+export const institutesRelations = relations(institutes, ({ one }) => ({
+  profile: one(profiles),
 }))
