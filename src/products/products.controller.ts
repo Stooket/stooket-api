@@ -31,6 +31,11 @@ export class ProductsController {
     return this.productsService.findAll(paginationDto)
   }
 
+  @Get('/user/:id')
+  findAllByUser(@Param('id') id: string, @Query() paginationDto: PaginationDto) {
+    return this.productsService.findAllByUser(id, paginationDto)
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.productsService.findOne(id)

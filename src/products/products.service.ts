@@ -35,6 +35,17 @@ export class ProductsService {
     return products
   }
 
+  async findAllByUser(id: string, paginationDto: PaginationDto) {
+    const paginationLimit = paginationDto.limit ?? DEFAULT_PAGE_SIZE
+    const products = await this.db.query.products.findMany({
+      where: eq(schema.products.user_id, id),
+      limit: paginationLimit,
+      offset: ((paginationDto.page ?? 1) - 1) * paginationLimit,
+      with: { user: { with: { profile: true } } },
+    })
+    return products
+  }
+
   async findOne(id: string) {
     const product = await this.db.query.products.findFirst({
       where: eq(schema.products.id, id),
