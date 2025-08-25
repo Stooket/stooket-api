@@ -1,0 +1,1 @@
+ALTER TABLE "orders" RENAME COLUMN "cancel" TO "cancellation_info";

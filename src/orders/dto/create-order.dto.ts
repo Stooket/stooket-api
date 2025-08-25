@@ -16,6 +16,7 @@ export class CreateOrderDto {
 
   @IsString()
   @IsOptional()
+  @IsNotEmpty()
   location?: string
 
   @IsNumber()

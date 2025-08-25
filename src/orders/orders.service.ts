@@ -6,7 +6,8 @@ import * as schema from 'src/drizzle/schema'
 import { NodePgDatabase } from 'drizzle-orm/node-postgres'
 import { PaginationDto } from 'src/utils/pagination.dto'
 import { DEFAULT_PAGE_SIZE } from 'src/utils/constant'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
+import { FilterOrderDto } from './dto/filter-order.dto'
 
 @Injectable()
 export class OrdersService {
@@ -24,17 +25,33 @@ export class OrdersService {
     return order[0]
   }
 
-  async findAll(paginationDto: PaginationDto) {
+  async findAll(paginationDto: PaginationDto, filterOrder: FilterOrderDto, userId: string) {
     const paginationLimit = paginationDto.limit ?? DEFAULT_PAGE_SIZE
     const orders = await this.db.query.orders.findMany({
       limit: paginationLimit,
       offset: ((paginationDto.page ?? 1) - 1) * paginationLimit,
       with: {
-        product: true,
-        buyer: true,
-        seller: true,
+        product: {
+          with: {
+            user: {
+              with: { profile: true },
+            },
+          },
+        },
+        buyer: {
+          with: {
+            profile: true,
+          },
+        },
+        seller: {
+          with: {
+            profile: true,
+          },
+        },
       },
+      where: and(eq(schema.orders.buyer, userId), eq(schema.orders.status, filterOrder.status)),
     })
+
     return orders
   }
 
@@ -51,8 +68,17 @@ export class OrdersService {
     return order
   }
 
-  update(id: number, updateOrderDto: UpdateOrderDto) {
-    return `This action updates a #${id} order`
+  async update(id: string, updateOrderDto: UpdateOrderDto) {
+    const updateOrder = await this.db
+      .update(schema.orders)
+      .set({
+        ...updateOrderDto,
+        updated_at: new Date(),
+      })
+      .where(eq(schema.orders.id, id))
+      .returning()
+
+    return updateOrder[0]
   }
 
   remove(id: number) {

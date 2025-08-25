@@ -1,0 +1,1 @@
+ALTER TABLE "orders" RENAME COLUMN "complete_at" TO "completed_at";

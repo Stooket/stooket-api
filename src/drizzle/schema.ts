@@ -105,8 +105,8 @@ export const orders = pgTable('orders', {
   location: text(),
   total_price: real(),
   status: orderStatusEnum().default('to-confirm'),
-  completed_at: timestamp('complete_at', { mode: 'date', withTimezone: true }),
-  cancellation_info: json('cancel').$type<{
+  completed_at: timestamp('completed_at', { mode: 'date', withTimezone: true }),
+  cancellation_info: json('cancellation_info').$type<{
     cancelled_by: 'buyer' | 'seller' | 'system' | string
     reason: string
     cancelled_at: Date
