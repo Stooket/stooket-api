@@ -15,6 +15,7 @@ import { CreateProductDto } from './dto/create-product.dto'
 import { UpdateProductDto } from './dto/update-product.dto'
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth/jwt-auth.guard'
 import { PaginationDto } from 'src/utils/pagination.dto'
+import { FilterProductDto } from './dto/filter-product.dto'
 
 @Controller('products')
 export class ProductsController {
@@ -27,8 +28,8 @@ export class ProductsController {
   }
 
   @Get()
-  findAll(@Query() paginationDto: PaginationDto) {
-    return this.productsService.findAll(paginationDto)
+  findAll(@Query() paginationDto: PaginationDto, @Query() filterProduct: FilterProductDto) {
+    return this.productsService.findAll(paginationDto, filterProduct)
   }
 
   @Get('/user/:id')

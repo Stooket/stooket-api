@@ -1,7 +1,7 @@
 import { PartialType } from '@nestjs/swagger'
 import { CreateOrderDto } from './create-order.dto'
 import { IsDate, IsJSON, IsOptional } from 'class-validator'
-import { Transform, Type } from 'class-transformer'
+import { Transform } from 'class-transformer'
 
 export class UpdateOrderDto extends PartialType(CreateOrderDto) {
   @IsJSON()

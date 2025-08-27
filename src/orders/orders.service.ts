@@ -32,24 +32,15 @@ export class OrdersService {
       offset: ((paginationDto.page ?? 1) - 1) * paginationLimit,
       with: {
         product: {
-          with: {
-            user: {
-              with: { profile: true },
-            },
-          },
+          with: { user: { with: { profile: true } } },
         },
-        buyer: {
-          with: {
-            profile: true,
-          },
-        },
-        seller: {
-          with: {
-            profile: true,
-          },
-        },
+        buyer: { with: { profile: true } },
+        seller: { with: { profile: true } },
       },
-      where: and(eq(schema.orders.buyer, userId), eq(schema.orders.status, filterOrder.status)),
+      where: and(
+        eq(schema.orders.buyer, userId),
+        filterOrder.status ? eq(schema.orders.status, filterOrder.status) : undefined,
+      ),
     })
 
     return orders

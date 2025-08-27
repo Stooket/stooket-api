@@ -6,7 +6,8 @@ import { NodePgDatabase } from 'drizzle-orm/node-postgres'
 import * as schema from 'src/drizzle/schema'
 import { PaginationDto } from 'src/utils/pagination.dto'
 import { DEFAULT_PAGE_SIZE } from 'src/utils/constant'
-import { eq } from 'drizzle-orm'
+import { and, eq, exists, inArray, sql } from 'drizzle-orm'
+import { FilterProductDto } from './dto/filter-product.dto'
 
 @Injectable()
 export class ProductsService {
@@ -25,13 +26,25 @@ export class ProductsService {
     return product[0]
   }
 
-  async findAll(paginationDto: PaginationDto) {
+  async findAll(paginationDto: PaginationDto, filterProduct: FilterProductDto) {
     const paginationLimit = paginationDto.limit ?? DEFAULT_PAGE_SIZE
     const products = await this.db.query.products.findMany({
       limit: paginationLimit,
       offset: ((paginationDto.page ?? 1) - 1) * paginationLimit,
       with: { user: { with: { profile: true } } },
+      where: and(
+        filterProduct.status ? eq(schema.products.status, filterProduct.status) : undefined,
+        filterProduct.category ? eq(schema.products.category, filterProduct.category) : undefined,
+        filterProduct.institute
+          ? sql`EXISTS (
+              SELECT 1 FROM profiles 
+              WHERE profiles.user_id = products.user_id 
+              AND profiles.institute_id = ${filterProduct.institute}
+            )`
+          : undefined,
+      ),
     })
+
     return products
   }
 
