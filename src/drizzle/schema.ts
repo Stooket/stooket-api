@@ -130,6 +130,7 @@ export const notifications = pgTable('notifications', {
     title: string
     message: string
     link?: string
+    image?: string
   }>(),
   status: notificationStatusEnum().default('pending'),
   created_at: timestamp({ mode: 'date', withTimezone: true }).defaultNow(),

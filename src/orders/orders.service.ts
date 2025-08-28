@@ -11,6 +11,7 @@ import { FilterOrderDto } from './dto/filter-order.dto'
 import { UsersService } from 'src/users/users.service'
 import { ProductsService } from 'src/products/products.service'
 import { NotificationsService } from 'src/notifications/notifications.service'
+import { _Notification, NotificationPayload } from 'src/notifications/entities/notification.entity'
 
 @Injectable()
 export class OrdersService {
@@ -32,17 +33,29 @@ export class OrdersService {
       })
       .returning()
 
-    const payload = {
+    const payloadBuyer: NotificationPayload = {
       context: 'order-created',
       content: {
-        title: `New Order Created!`,
+        title: `Your order in progress`,
+        message: `You have requested to order ${product?.title}`,
+        image: product?.thumbnail ?? '/profile.jpg',
+        link: `/order/${order[0].id}`,
+      },
+    }
+
+    const payloadSeller: NotificationPayload = {
+      context: 'order-created',
+      content: {
+        title: `You have new order`,
         message: `@${buyer?.username} request to order ${product?.title}`,
+        image: product?.thumbnail ?? '/profile.jpg',
+        link: `/order/${order[0].id}`,
       },
     }
 
     await Promise.all([
-      this.notificationService.create(buyer?.id!, payload),
-      this.notificationService.create(product?.user_id!, payload),
+      this.notificationService.create(buyer?.id!, payloadBuyer),
+      this.notificationService.create(product?.user_id!, payloadSeller),
     ])
 
     return order[0]

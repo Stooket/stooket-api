@@ -6,6 +6,7 @@ import { NodePgDatabase } from 'drizzle-orm/node-postgres'
 import * as schema from '../drizzle/schema'
 import { EventEmitter2 } from '@nestjs/event-emitter'
 import { eq } from 'drizzle-orm'
+import { _Notification } from './entities/notification.entity'
 
 @Injectable()
 export class NotificationsService {
@@ -15,13 +16,13 @@ export class NotificationsService {
   ) {}
 
   async create(receiverId: string, createNotificationDto: CreateNotificationDto) {
-    const notificationData = JSON.parse(JSON.stringify(createNotificationDto))
+    const notificationData: _Notification = JSON.parse(JSON.stringify(createNotificationDto))
 
     const notification = await this.db
       .insert(schema.notifications)
       .values({
-        receiver: receiverId,
         ...notificationData,
+        receiver: receiverId,
       })
       .returning()
 

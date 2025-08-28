@@ -12,6 +12,7 @@ import { UsersService } from 'src/users/users.service'
 import { AuthService } from 'src/auth/auth.service'
 import { UnauthorizedException } from '@nestjs/common'
 import { OnEvent } from '@nestjs/event-emitter'
+import { _Notification } from './entities/notification.entity'
 
 @WebSocketGateway(80, {
   cors: {
@@ -35,37 +36,27 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
       const user = await this.userService.findOne(decodedToken.sub)
 
       if (!user) {
-        // console.log('disconnect user')
         return this.disconnect(socket)
       } else {
-        // console.log('do smth', user)
         socket.join(user.id)
-        const notification = await this.notificationsService.findAllByReceiver(user.id)
+        const notifications = await this.notificationsService.findAllByReceiver(user.id)
         // Only emit notification to the specific connected client
-        console.log(user.id)
-        return this.server.to(user.id).emit('notification', notification)
+        if (notifications)
+          return notifications.map((notification) =>
+            this.server.to(user.id).emit('notification', notification),
+          )
       }
     } catch {
-      // console.log('disconnect user')
       return this.disconnect(socket)
     }
   }
 
   async handleDisconnect(socket: Socket) {
-    // console.log('disconnect: ', socket.id)
     socket.disconnect()
   }
 
-  // sendToUser(userId: string, event: string, payload: any) {
-  //   this.server.to(userId).emit(event, payload)
-  // }
-
-  // sendToUsers(userIds: string[], event: string, payload: any) {
-  //   for (const id of userIds) this.server.to(id).emit(event, payload)
-  // }
-
   @OnEvent('notification.created')
-  async create(payload: { receiverId: string; notification: Notification }) {
+  async create(payload: { receiverId: string; notification: _Notification }) {
     return this.server.to(payload.receiverId).emit('notification', payload.notification)
   }
 
