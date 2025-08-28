@@ -64,6 +64,20 @@
       "when": 1756099449059,
       "tag": "0008_talented_virginia_dare",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1756303240189,
+      "tag": "0009_motionless_boomerang",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1756360961549,
+      "tag": "0010_last_bedlam",
+      "breakpoints": true
     }
   ]
 }

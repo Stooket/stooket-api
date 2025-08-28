@@ -8,12 +8,22 @@ import { PaginationDto } from 'src/utils/pagination.dto'
 import { DEFAULT_PAGE_SIZE } from 'src/utils/constant'
 import { and, eq } from 'drizzle-orm'
 import { FilterOrderDto } from './dto/filter-order.dto'
+import { UsersService } from 'src/users/users.service'
+import { ProductsService } from 'src/products/products.service'
+import { NotificationsService } from 'src/notifications/notifications.service'
 
 @Injectable()
 export class OrdersService {
-  constructor(@Inject(DrizzleAsyncProvider) private db: NodePgDatabase<typeof schema>) {}
+  constructor(
+    @Inject(DrizzleAsyncProvider) private db: NodePgDatabase<typeof schema>,
+    private userService: UsersService,
+    private productserice: ProductsService,
+    private readonly notificationService: NotificationsService,
+  ) {}
 
   async create(createOrderDto: CreateOrderDto, userId: string) {
+    const buyer = await this.userService.findOne(userId)
+    const product = await this.productserice.findOne(createOrderDto.product_id)
     const order = await this.db
       .insert(schema.orders)
       .values({
@@ -21,6 +31,19 @@ export class OrdersService {
         buyer: userId,
       })
       .returning()
+
+    const payload = {
+      context: 'order-created',
+      content: {
+        title: `New Order Created!`,
+        message: `@${buyer?.username} request to order ${product?.title}`,
+      },
+    }
+
+    await Promise.all([
+      this.notificationService.create(buyer?.id!, payload),
+      this.notificationService.create(product?.user_id!, payload),
+    ])
 
     return order[0]
   }

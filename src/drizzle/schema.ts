@@ -118,6 +118,24 @@ export const orders = pgTable('orders', {
   updated_at: timestamp({ mode: 'date', withTimezone: true }).defaultNow(),
 })
 
+export const notificationStatusEnum = pgEnum('notificationStatus', ['sent', 'pending', 'read'])
+export const notificationSenderTypeEnum = pgEnum('notificationSenderType', ['user', 'system'])
+export const notifications = pgTable('notifications', {
+  id: uuid().primaryKey().defaultRandom(),
+  receiver: uuid()
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  context: varchar({ length: 255 }),
+  content: json('content').$type<{
+    title: string
+    message: string
+    link?: string
+  }>(),
+  status: notificationStatusEnum().default('pending'),
+  created_at: timestamp({ mode: 'date', withTimezone: true }).defaultNow(),
+  updated_at: timestamp({ mode: 'date', withTimezone: true }).defaultNow(),
+})
+
 export const profilesRelations = relations(profiles, ({ one }) => ({
   user: one(users, {
     fields: [profiles.user_id],
@@ -132,6 +150,7 @@ export const profilesRelations = relations(profiles, ({ one }) => ({
 export const usersRelations = relations(users, ({ one, many }) => ({
   products: many(products),
   profile: one(profiles),
+  notifications: many(notifications),
 }))
 
 export const productsRelations = relations(products, ({ one, many }) => ({
@@ -166,4 +185,11 @@ export const ordersRelations = relations(orders, ({ one }) => ({
 
 export const institutesRelations = relations(institutes, ({ one }) => ({
   profile: one(profiles),
+}))
+
+export const notificationsRelations = relations(notifications, ({ one }) => ({
+  receiver: one(users, {
+    fields: [notifications.receiver],
+    references: [users.id],
+  }),
 }))

@@ -60,6 +60,10 @@ export class AuthService {
     }
   }
 
+  async verifyJwt(jwt: string): Promise<any> {
+    return this.jwtService.verifyAsync(jwt)
+  }
+
   async validateJwtUser(userId: string) {
     if (!userId || !this.validateUUID(userId)) {
       throw new BadRequestException('Invalid user ID format')

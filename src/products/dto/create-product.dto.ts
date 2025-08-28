@@ -1,4 +1,5 @@
 import { IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from 'class-validator'
+import { productStatusEnum } from 'src/drizzle/schema'
 
 export class CreateProductDto {
   @IsString()
@@ -21,7 +22,7 @@ export class CreateProductDto {
   @IsNotEmpty()
   thumbnail: string
 
-  @IsEnum(['listed', 'unlisted', 'sold'])
+  @IsEnum(productStatusEnum.enumValues)
   @IsOptional()
   status?: 'listed' | 'unlisted' | 'sold'
 }

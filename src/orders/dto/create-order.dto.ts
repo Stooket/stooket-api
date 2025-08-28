@@ -1,4 +1,5 @@
 import { IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator'
+import { orderStatusEnum } from 'src/drizzle/schema'
 
 export class CreateOrderDto {
   // Seller is user IDs (UUID)
@@ -23,7 +24,7 @@ export class CreateOrderDto {
   @IsNotEmpty()
   total_price: number
 
-  @IsEnum(['to-confirm', 'in-progress', 'completed', 'cancelled'])
+  @IsEnum(orderStatusEnum.enumValues)
   @IsOptional()
   status?: 'to-confirm' | 'in-progress' | 'completed' | 'cancelled'
 

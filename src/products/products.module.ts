@@ -7,5 +7,6 @@ import { DrizzleModule } from 'src/drizzle/drizzle.module'
   imports: [DrizzleModule],
   controllers: [ProductsController],
   providers: [ProductsService],
+  exports: [ProductsService],
 })
 export class ProductsModule {}
