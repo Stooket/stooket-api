@@ -17,7 +17,7 @@ import { _Notification } from './entities/notification.entity'
 
 @WebSocketGateway(80, {
   cors: {
-    origin: ['http://localhost:3001'],
+    origin: ['http://localhost:3001', 'https://stooket-web.onrender.com'],
   },
 })
 export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisconnect {

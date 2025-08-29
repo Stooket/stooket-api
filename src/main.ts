@@ -9,7 +9,7 @@ async function bootstrap() {
   // app.setGlobalPrefix('api')
   app.useGlobalPipes(new ValidationPipe({ transform: true }))
   app.enableCors({
-    origin: 'http://localhost:3001',
+    origin: ['http://localhost:3001', 'https://stooket-web.onrender.com'],
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
     credentials: true,
   })
