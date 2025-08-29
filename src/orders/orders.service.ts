@@ -12,6 +12,8 @@ import { UsersService } from 'src/users/users.service'
 import { ProductsService } from 'src/products/products.service'
 import { NotificationsService } from 'src/notifications/notifications.service'
 import { _Notification, NotificationPayload } from 'src/notifications/entities/notification.entity'
+import { NotificationContext } from 'src/utils/notification-context'
+import { UpdateOrderStatusDto } from './dto/update-order-status.dto'
 
 @Injectable()
 export class OrdersService {
@@ -23,8 +25,6 @@ export class OrdersService {
   ) {}
 
   async create(createOrderDto: CreateOrderDto, userId: string) {
-    const buyer = await this.userService.findOne(userId)
-    const product = await this.productserice.findOne(createOrderDto.product_id)
     const order = await this.db
       .insert(schema.orders)
       .values({
@@ -33,22 +33,25 @@ export class OrdersService {
       })
       .returning()
 
+    const buyer = await this.userService.findOne(order[0].buyer)
+    const product = await this.productserice.findOne(order[0].product_id)
+
     const payloadBuyer: NotificationPayload = {
-      context: 'order-created',
+      context: NotificationContext.ORDER_PLACED,
       content: {
-        title: `Your order in progress`,
-        message: `You have requested to order ${product?.title}`,
-        image: product?.thumbnail ?? '/profile.jpg',
+        title: `You have made an order request `,
+        message: `You have successfully requested to purchase ${product?.title} from @${product?.user.username} . Waiting for seller to confirm the request.`,
+        image: product?.thumbnail ?? '/notification-default.png',
         link: `/order/${order[0].id}`,
       },
     }
 
     const payloadSeller: NotificationPayload = {
-      context: 'order-created',
+      context: NotificationContext.NEW_ORDER,
       content: {
-        title: `You have new order`,
-        message: `@${buyer?.username} request to order ${product?.title}`,
-        image: product?.thumbnail ?? '/profile.jpg',
+        title: `New order incoming`,
+        message: `@${buyer?.username} requested to order ${product?.title}. You may confirm the request or reject the request by cancelling the order.`,
+        image: product?.thumbnail ?? '/notification-order-incoming.png',
         link: `/order/${order[0].id}`,
       },
     }
@@ -106,6 +109,89 @@ export class OrdersService {
       .returning()
 
     return updateOrder[0]
+  }
+
+  //this action is supposedly can only be access by seller
+  async confirmOrder(id: string, updateOrderStatusDto: UpdateOrderStatusDto) {
+    const updateOrder = await this.db
+      .update(schema.orders)
+      .set({
+        ...updateOrderStatusDto,
+        updated_at: new Date(),
+      })
+      .where(eq(schema.orders.id, id))
+      .returning()
+
+    const buyer = await this.userService.findOne(updateOrder[0].buyer)
+    // const seller = await this.userService.findOne(updateOrder[0].seller)
+    const product = await this.productserice.findOne(updateOrder[0].product_id)
+
+    const payloadBuyer: NotificationPayload = {
+      context: NotificationContext.ORDER_CONFIRMED,
+      content: {
+        title: `Seller has confirmed your order`,
+        message: `Your order request for ${product?.title} is currently in progress. Please contact the seller to complete the order.`,
+        image: product?.thumbnail ?? '/notification-default.png',
+        link: `/order/${updateOrder[0].id}`,
+      },
+    }
+
+    const payloadSeller: NotificationPayload = {
+      context: NotificationContext.ORDER_IN_PROGRESS,
+      content: {
+        title: `You have confirmed to accept the order`,
+        message: `The ${product?.title} ordered by @${buyer?.username} is currently in progress. Contact with buyer to complete the order`,
+        image: product?.thumbnail ?? '/notification-order-incoming.png',
+        link: `/order/${updateOrder[0].id}`,
+      },
+    }
+
+    await Promise.all([
+      this.notificationService.create(buyer?.id!, payloadBuyer),
+      this.notificationService.create(product?.user_id!, payloadSeller),
+    ])
+
+    return updateOrder[0]
+  }
+
+  async completeOrder(id: string, updateOrderStatusDto: UpdateOrderStatusDto) {
+    const updateOrder = await this.db
+      .update(schema.orders)
+      .set({
+        ...updateOrderStatusDto,
+        updated_at: new Date(),
+      })
+      .where(eq(schema.orders.id, id))
+      .returning()
+
+    const buyer = await this.userService.findOne(updateOrder[0].buyer)
+    // const seller = await this.userService.findOne(updateOrder[0].seller)
+    const product = await this.productserice.findOne(updateOrder[0].product_id)
+
+    const payloadBuyer: NotificationPayload = {
+      context: NotificationContext.ORDER_CONFIRMED,
+      content: {
+        title: `Hooray! You have completed your order`,
+        message: `Your order request for ${product?.title} is completed.`,
+        image: product?.thumbnail ?? '/notification-default.png',
+        link: `/order/${updateOrder[0].id}`,
+      },
+    }
+
+    const payloadSeller: NotificationPayload = {
+      context: NotificationContext.ORDER_IN_PROGRESS,
+      content: {
+        title: `Excellent Business! Order has completed`,
+        message: `The ${product?.title} ordered by @${buyer?.username} is completed. Keep using Stooket to grow your business!`,
+        image: product?.thumbnail ?? '/notification-default.png',
+        link: `/order/${updateOrder[0].id}`,
+      },
+    }
+
+    await Promise.all([
+      this.notificationService.create(buyer?.id!, payloadBuyer),
+      this.notificationService.create(product?.user_id!, payloadSeller),
+    ])
   }
 
   remove(id: number) {

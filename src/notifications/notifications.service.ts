@@ -5,7 +5,7 @@ import { DrizzleAsyncProvider } from 'src/drizzle/drizzle.provider'
 import { NodePgDatabase } from 'drizzle-orm/node-postgres'
 import * as schema from '../drizzle/schema'
 import { EventEmitter2 } from '@nestjs/event-emitter'
-import { eq } from 'drizzle-orm'
+import { asc, desc, eq } from 'drizzle-orm'
 import { _Notification } from './entities/notification.entity'
 
 @Injectable()
@@ -34,8 +34,18 @@ export class NotificationsService {
   async findAllByReceiver(userId: string) {
     const notifications = await this.db.query.notifications.findMany({
       where: eq(schema.notifications.receiver, userId),
+      orderBy: asc(schema.notifications.created_at),
     })
     return notifications
+  }
+
+  async findUnreadByReceiver(userId: string) {
+    const notifications = await this.db.query.notifications.findMany({
+      where: eq(schema.notifications.receiver, userId),
+      orderBy: desc(schema.notifications.created_at),
+    })
+    // Filter unread notifications (assuming status field exists)
+    return notifications.filter((notification) => notification.status === 'sent')
   }
 
   update(id: number, updateNotificationDto: UpdateNotificationDto) {

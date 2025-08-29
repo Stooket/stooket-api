@@ -16,6 +16,7 @@ import { UpdateOrderDto } from './dto/update-order.dto'
 import { PaginationDto } from 'src/utils/pagination.dto'
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth/jwt-auth.guard'
 import { FilterOrderDto } from './dto/filter-order.dto'
+import { UpdateOrderStatusDto } from './dto/update-order-status.dto'
 
 @Controller('orders')
 export class OrdersController {
@@ -36,6 +37,18 @@ export class OrdersController {
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.ordersService.findOne(id)
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch(':id/confirm-order')
+  confirm(@Param('id') id: string, @Body() updateOrderStatusDto: UpdateOrderStatusDto) {
+    return this.ordersService.confirmOrder(id, updateOrderStatusDto)
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch(':id/complete-order')
+  complete(@Param('id') id: string, @Body() updateOrderStatusDto: UpdateOrderStatusDto) {
+    return this.ordersService.completeOrder(id, updateOrderStatusDto)
   }
 
   @UseGuards(JwtAuthGuard)

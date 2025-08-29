@@ -39,12 +39,6 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
         return this.disconnect(socket)
       } else {
         socket.join(user.id)
-        const notifications = await this.notificationsService.findAllByReceiver(user.id)
-        // Only emit notification to the specific connected client
-        if (notifications)
-          return notifications.map((notification) =>
-            this.server.to(user.id).emit('notification', notification),
-          )
       }
     } catch {
       return this.disconnect(socket)
@@ -60,9 +54,19 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
     return this.server.to(payload.receiverId).emit('notification', payload.notification)
   }
 
-  @SubscribeMessage('findAllNotificationsByReceiver')
-  findAllByReceiver(@MessageBody() userId: string) {
-    return this.notificationsService.findAllByReceiver(userId)
+  @SubscribeMessage('requestNotifications')
+  async requestNotifications(socket: Socket) {
+    try {
+      const decodedToken = await this.authService.verifyJwt(socket.handshake.auth.Authorization)
+      const user = await this.userService.findOne(decodedToken.sub)
+
+      if (user) {
+        const notifications = await this.notificationsService.findAllByReceiver(user.id)
+        return this.server.to(user.id).emit('notifications_sync', notifications)
+      }
+    } catch (error) {
+      console.error('Error requesting notifications:', error)
+    }
   }
 
   @SubscribeMessage('removeNotification')
