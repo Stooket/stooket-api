@@ -192,6 +192,8 @@ export class OrdersService {
       this.notificationService.create(buyer?.id!, payloadBuyer),
       this.notificationService.create(product?.user_id!, payloadSeller),
     ])
+
+    return updateOrder[0]
   }
 
   remove(id: number) {
