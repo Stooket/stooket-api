@@ -5,6 +5,7 @@ import {
   WebSocketServer,
   OnGatewayConnection,
   OnGatewayDisconnect,
+  ConnectedSocket,
 } from '@nestjs/websockets'
 import { Server, Socket } from 'socket.io'
 import { NotificationsService } from './notifications.service'
@@ -55,14 +56,14 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
   }
 
   @SubscribeMessage('requestNotifications')
-  async requestNotifications(socket: Socket) {
+  async requestNotifications(@ConnectedSocket() socket: Socket) {
     try {
       const decodedToken = await this.authService.verifyJwt(socket.handshake.auth.Authorization)
       const user = await this.userService.findOne(decodedToken.sub)
 
       if (user) {
         const notifications = await this.notificationsService.findAllByReceiver(user.id)
-        return this.server.to(user.id).emit('notifications_sync', notifications)
+        return socket.emit('notifications_sync', notifications)
       }
     } catch (error) {
       console.error('Error requesting notifications:', error)
@@ -70,8 +71,39 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
   }
 
   @SubscribeMessage('removeNotification')
-  remove(@MessageBody() id: number) {
+  remove(@MessageBody() id: string) {
     return this.notificationsService.remove(id)
+  }
+
+  @SubscribeMessage('markNotificationRead')
+  async markNotificationRead(
+    @ConnectedSocket() socket: Socket,
+    @MessageBody() notificationId: string,
+  ) {
+    try {
+      const decodedToken = await this.authService.verifyJwt(socket.handshake.auth.Authorization)
+      const user = await this.userService.findOne(decodedToken.sub)
+      if (!user) return this.disconnect(socket)
+
+      const updated = await this.notificationsService.markAsRead(notificationId, user.id)
+      return this.server.to(user.id).emit('notification_updated', updated)
+    } catch (error) {
+      console.error('Error marking notification as read:', error)
+    }
+  }
+
+  @SubscribeMessage('markAllNotificationsRead')
+  async markAllNotificationsRead(@ConnectedSocket() socket: Socket) {
+    try {
+      const decodedToken = await this.authService.verifyJwt(socket.handshake.auth.Authorization)
+      const user = await this.userService.findOne(decodedToken.sub)
+      if (!user) return this.disconnect(socket)
+
+      const updated = await this.notificationsService.markAllAsRead(user.id)
+      return this.server.to(user.id).emit('notifications_updated', updated)
+    } catch (error) {
+      console.error('Error marking all notifications as read:', error)
+    }
   }
 
   private disconnect(socket: Socket) {
