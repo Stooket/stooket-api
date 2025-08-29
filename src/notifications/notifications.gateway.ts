@@ -15,7 +15,7 @@ import { UnauthorizedException } from '@nestjs/common'
 import { OnEvent } from '@nestjs/event-emitter'
 import { _Notification } from './entities/notification.entity'
 
-@WebSocketGateway(80, {
+@WebSocketGateway({
   cors: {
     origin: ['http://localhost:3001', 'https://stooket-web.onrender.com'],
   },
