@@ -35,13 +35,13 @@ export class AuthService {
     return { id: user.id, email: user.email }
   }
 
-  async login(userId: string) {
+  async login(userId: string, email: string) {
     const { accessToken, refreshToken } = await this.generateToken(userId)
     const hashedRefreshToken = await argon2.hash(refreshToken)
-
     await this.usersService.updateRefreshToken(userId, hashedRefreshToken)
     return {
-      userId,
+      id: userId,
+      email,
       accessToken,
       refreshToken,
     }
@@ -64,6 +64,19 @@ export class AuthService {
     return this.jwtService.verifyAsync(jwt)
   }
 
+  async refreshToken(userId: string, email: string) {
+    const { accessToken, refreshToken } = await this.generateToken(userId)
+    const hashedRefreshToken = await argon2.hash(refreshToken)
+
+    await this.usersService.updateRefreshToken(userId, hashedRefreshToken)
+
+    return {
+      user: { id: userId, email },
+      accessToken,
+      refreshToken,
+    }
+  }
+
   async validateJwtUser(userId: string) {
     if (!userId || !this.validateUUID(userId)) {
       throw new BadRequestException('Invalid user ID format')
@@ -74,26 +87,13 @@ export class AuthService {
     return currentUser
   }
 
-  async refreshToken(userId: string) {
-    const { accessToken, refreshToken } = await this.generateToken(userId)
-    const hashedRefreshToken = argon2.hash(refreshToken)
-
-    await this.usersService.updateRefreshToken(userId, hashedRefreshToken)
-    return {
-      id: userId,
-      accessToken,
-      refreshToken,
-    }
-  }
-
   async validateRefreshToken(userId: string, refreshToken: string) {
     const user = await this.usersService.findOne(userId)
-    if (!user || !user.refresh_token) throw new UnauthorizedException('invalid refresh token.')
+    if (!user || !user.refresh_token) throw new UnauthorizedException('Invalid refresh token.')
 
     const isRequestTokenMatch = await argon2.verify(user.refresh_token, refreshToken)
-    if (!isRequestTokenMatch) throw new UnauthorizedException('invalid refresh token.')
-
-    return { id: userId }
+    if (!isRequestTokenMatch) throw new UnauthorizedException('Invalid refresh token.')
+    return { id: userId, email: user.email }
   }
 
   async register(createUserDto: RegisterDto) {

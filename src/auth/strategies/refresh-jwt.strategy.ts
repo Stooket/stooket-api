@@ -14,7 +14,7 @@ export class RefreshJwtStrategy extends PassportStrategy(Strategy, 'refresh-jwt'
     private authService: AuthService,
   ) {
     super({
-      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      jwtFromRequest: ExtractJwt.fromBodyField('refresh'),
       secretOrKey: _refreshJwtConfig.secret!,
       ignoreExpiration: false,
       passReqToCallback: true,
@@ -22,8 +22,9 @@ export class RefreshJwtStrategy extends PassportStrategy(Strategy, 'refresh-jwt'
   }
 
   validate(req: Request, payload: AuthJwtPayload) {
-    const refreshToken = req.get('authorization')?.replace('Bearer', '').trim()
+    const refreshToken = req.body.refresh
     const userId = payload.sub
-    return this.authService.validateRefreshToken(userId, refreshToken!)
+
+    return this.authService.validateRefreshToken(userId, refreshToken)
   }
 }
