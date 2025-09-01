@@ -1,5 +1,4 @@
 import { Inject, Injectable, UnauthorizedException, BadRequestException } from '@nestjs/common'
-import { CreateUserDto } from 'src/users/dto/create-user.dto'
 import { UsersService } from 'src/users/users.service'
 import * as bcrypt from 'bcrypt'
 import * as argon2 from 'argon2'
@@ -8,6 +7,7 @@ import { AuthJwtPayload } from './types/auth-jwtPayload'
 import refreshJwtConfig from './configs/refresh-jwt.config'
 import { ConfigType } from '@nestjs/config'
 import { RegisterDto } from './dto/register.dto'
+import 'dotenv/config'
 
 @Injectable()
 export class AuthService {
@@ -38,12 +38,17 @@ export class AuthService {
   async login(userId: string, email: string) {
     const { accessToken, refreshToken } = await this.generateToken(userId)
     const hashedRefreshToken = await argon2.hash(refreshToken)
+    const currentDate = new Date()
+    const tokenExpiresIn = 15
+
     await this.usersService.updateRefreshToken(userId, hashedRefreshToken)
     return {
       id: userId,
       email,
       accessToken,
       refreshToken,
+      expiresAt: currentDate.setMinutes(currentDate.getMinutes() + tokenExpiresIn),
+      // expiresIn: process.env.JWT_EXPIRES_IN,
     }
   }
 
@@ -67,6 +72,8 @@ export class AuthService {
   async refreshToken(userId: string, email: string) {
     const { accessToken, refreshToken } = await this.generateToken(userId)
     const hashedRefreshToken = await argon2.hash(refreshToken)
+    const currentDate = new Date()
+    const tokenExpiresIn = 15
 
     await this.usersService.updateRefreshToken(userId, hashedRefreshToken)
 
@@ -74,6 +81,7 @@ export class AuthService {
       user: { id: userId, email },
       accessToken,
       refreshToken,
+      expiresAt: currentDate.setMinutes(currentDate.getMinutes() + tokenExpiresIn),
     }
   }
 

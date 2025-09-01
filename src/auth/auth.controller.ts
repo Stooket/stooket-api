@@ -1,4 +1,13 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, Request, UseGuards } from '@nestjs/common'
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Request,
+  UseGuards,
+} from '@nestjs/common'
 import { AuthService } from './auth.service'
 import { LocalAuthGuard } from './guards/local-auth/local-auth.guard'
 import { RefreshJwtAuthGuard } from './guards/refresh-jwt-auth/refresh-jwt-auth.guard'
@@ -13,12 +22,20 @@ export class AuthController {
   @UseGuards(LocalAuthGuard)
   @Post('login')
   login(@Request() req) {
+    console.log('login triggred')
     return this.authService.login(req.user.id, req.user.email)
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('/validate-auth')
+  complete() {
+    return 'OK'
   }
 
   @UseGuards(RefreshJwtAuthGuard)
   @Post('refresh')
   refreshToken(@Request() req) {
+    console.log('refresh token triggred')
     return this.authService.refreshToken(req.user.id, req.user.email)
   }
 
