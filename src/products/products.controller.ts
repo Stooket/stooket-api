@@ -16,11 +16,14 @@ import { UpdateProductDto } from './dto/update-product.dto'
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth/jwt-auth.guard'
 import { PaginationDto } from 'src/utils/pagination.dto'
 import { FilterProductDto } from './dto/filter-product.dto'
+import { ApiOkResponse, ApiOperation } from '@nestjs/swagger'
 
 @Controller('products')
 export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
 
+  @ApiOperation({ summary: 'Create new product' })
+  @ApiOkResponse({ type: CreateProductDto })
   @Post()
   @UseGuards(JwtAuthGuard)
   create(@Body() createProductDto: CreateProductDto, @Req() req) {
