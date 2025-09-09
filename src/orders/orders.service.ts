@@ -42,7 +42,7 @@ export class OrdersService {
         title: `You have made an order request `,
         message: `You have successfully requested to purchase ${product?.title} from @${product?.user.username} . Waiting for seller to confirm the request.`,
         image: product?.thumbnail ?? '/notification-default.png',
-        link: `/order/${order[0].id}`,
+        link: `/order/details/${order[0].id}`,
       },
     }
 
@@ -52,7 +52,7 @@ export class OrdersService {
         title: `New order incoming`,
         message: `@${buyer?.username} requested to order ${product?.title}. You may confirm the request or reject the request by cancelling the order.`,
         image: product?.thumbnail ?? '/notification-order-incoming.png',
-        link: `/order/${order[0].id}`,
+        link: `/order/details/${order[0].id}`,
       },
     }
 
@@ -132,7 +132,7 @@ export class OrdersService {
         title: `Seller has confirmed your order`,
         message: `Your order request for ${product?.title} is currently in progress. Please contact the seller to complete the order.`,
         image: product?.thumbnail ?? '/notification-default.png',
-        link: `/order/${updateOrder[0].id}`,
+        link: `/order/details/${updateOrder[0].id}`,
       },
     }
 
@@ -142,7 +142,7 @@ export class OrdersService {
         title: `You have confirmed to accept the order`,
         message: `The ${product?.title} ordered by @${buyer?.username} is currently in progress. Contact with buyer to complete the order`,
         image: product?.thumbnail ?? '/notification-order-incoming.png',
-        link: `/order/${updateOrder[0].id}`,
+        link: `/order/details/${updateOrder[0].id}`,
       },
     }
 
@@ -174,7 +174,7 @@ export class OrdersService {
         title: `Hooray! You have completed your order`,
         message: `Your order request for ${product?.title} is completed.`,
         image: product?.thumbnail ?? '/notification-default.png',
-        link: `/order/${updateOrder[0].id}`,
+        link: `/order/details/${updateOrder[0].id}`,
       },
     }
 
@@ -184,7 +184,7 @@ export class OrdersService {
         title: `Excellent Business! Order has completed`,
         message: `The ${product?.title} ordered by @${buyer?.username} is completed. Keep using Stooket to grow your business!`,
         image: product?.thumbnail ?? '/notification-default.png',
-        link: `/order/${updateOrder[0].id}`,
+        link: `/order/details/${updateOrder[0].id}`,
       },
     }
 
